@@ -108,7 +108,10 @@ export interface NewsArticle {
   category: NewsCategory;
   status: PublishStatus;
   publishedAt?: string;
+  createdAt?: string;
+  updatedAt?: string;
   author?: string;
+  authorId?: string;
   coverImagePath?: string;
   coverImageAlt?: string;
   excerpt: string;

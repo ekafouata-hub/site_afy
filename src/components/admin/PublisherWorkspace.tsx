@@ -5,14 +5,19 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
+  Clock,
+  ExternalLink,
   Eye,
   EyeOff,
   ImagePlus,
+  Lock,
   Newspaper,
+  Pencil,
   Send,
   Trash2,
-  ExternalLink,
+  X,
 } from "lucide-react";
+import type { AdminRole } from "@/lib/auth/admin-session";
 import type { NewsArticle, NewsCategory, PublishStatus } from "@/types/cms";
 
 const NEWS_CATEGORIES: NewsCategory[] = [
@@ -24,15 +29,43 @@ const NEWS_CATEGORIES: NewsCategory[] = [
   "Annonce",
 ];
 
+const EDIT_WINDOW_MS = 72 * 60 * 60 * 1000;
+
+function getEditWindowInfo(article: NewsArticle): {
+  within72h: boolean;
+  label: string;
+} {
+  const ref = article.createdAt || article.publishedAt;
+  if (!ref) return { within72h: false, label: "Verrouillé (> 72 h)" };
+  const elapsed = Date.now() - new Date(ref).getTime();
+  if (elapsed > EDIT_WINDOW_MS) {
+    return {
+      within72h: false,
+      label: "Verrouillé (> 72 h) — Super Admin uniquement",
+    };
+  }
+  const remainingHours = Math.max(
+    1,
+    Math.ceil((EDIT_WINDOW_MS - elapsed) / (60 * 60 * 1000))
+  );
+  return {
+    within72h: true,
+    label: `Modifiable encore ${remainingHours} h`,
+  };
+}
+
 export function PublisherWorkspace({
   initialPublications,
+  role,
 }: {
   initialPublications: NewsArticle[];
+  role: AdminRole;
 }) {
   const router = useRouter();
   const [publications, setPublications] =
     useState<NewsArticle[]>(initialPublications);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<NewsCategory>(
     "Activité de terrain"
@@ -48,6 +81,27 @@ export function PublisherWorkspace({
     type: "success" | "error";
     text: string;
   } | null>(null);
+
+  const resetForm = () => {
+    setEditingId(null);
+    setTitle("");
+    setCategory("Activité de terrain");
+    setExcerpt("");
+    setContent("");
+    setCoverImagePath("");
+    setCoverImageAlt("");
+  };
+
+  const startEditing = (article: NewsArticle) => {
+    setFeedback(null);
+    setEditingId(article.id);
+    setTitle(article.title);
+    setCategory(article.category);
+    setExcerpt(article.excerpt);
+    setContent(article.paragraphs.join("\n\n"));
+    setCoverImagePath(article.coverImagePath || "");
+    setCoverImageAlt(article.coverImageAlt || "");
+  };
 
   async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -92,11 +146,14 @@ export function PublisherWorkspace({
     setFeedback(null);
     setSubmitting(true);
 
+    const isEditing = Boolean(editingId);
+
     try {
       const res = await fetch("/api/admin/publications", {
-        method: "POST",
+        method: isEditing ? "PUT" : "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
+          ...(isEditing ? { id: editingId } : {}),
           title,
           category,
           excerpt,
@@ -122,19 +179,26 @@ export function PublisherWorkspace({
         return;
       }
 
-      setPublications((prev) => [data.publication!, ...prev]);
-      setTitle("");
-      setExcerpt("");
-      setContent("");
-      setCoverImagePath("");
-      setCoverImageAlt("");
-      setFeedback({
-        type: "success",
-        text:
-          targetStatus === "published"
-            ? `Publication « ${data.publication.title} » mise en ligne sur l'accueil et dans Actualités.`
-            : `Brouillon « ${data.publication.title} » enregistré.`,
-      });
+      if (isEditing) {
+        setPublications((prev) =>
+          prev.map((p) => (p.id === editingId ? data.publication! : p))
+        );
+        setFeedback({
+          type: "success",
+          text: `Publication « ${data.publication.title} » mise à jour.`,
+        });
+      } else {
+        setPublications((prev) => [data.publication!, ...prev]);
+        setFeedback({
+          type: "success",
+          text:
+            targetStatus === "published"
+              ? `Publication « ${data.publication.title} » mise en ligne sur l'accueil et dans Actualités.`
+              : `Brouillon « ${data.publication.title} » enregistré.`,
+        });
+      }
+
+      resetForm();
       router.refresh();
     } catch {
       setFeedback({
@@ -147,6 +211,7 @@ export function PublisherWorkspace({
   }
 
   async function handleToggleStatus(article: NewsArticle) {
+    setFeedback(null);
     const nextStatus: PublishStatus =
       article.status === "published" ? "draft" : "published";
     const res = await fetch("/api/admin/publications", {
@@ -157,38 +222,67 @@ export function PublisherWorkspace({
     const data = (await res.json()) as {
       ok?: boolean;
       publication?: NewsArticle;
+      message?: string;
     };
-    if (res.ok && data.ok && data.publication) {
-      setPublications((prev) =>
-        prev.map((p) => (p.id === article.id ? data.publication! : p))
-      );
-      router.refresh();
+    if (!res.ok || !data.ok || !data.publication) {
+      setFeedback({
+        type: "error",
+        text: data.message || "Action impossible.",
+      });
+      return;
     }
+    setPublications((prev) =>
+      prev.map((p) => (p.id === article.id ? data.publication! : p))
+    );
+    router.refresh();
   }
 
   async function handleDelete(article: NewsArticle) {
+    setFeedback(null);
     const res = await fetch(
       `/api/admin/publications?id=${encodeURIComponent(article.id)}`,
       { method: "DELETE" }
     );
-    if (res.ok) {
-      setPublications((prev) => prev.filter((p) => p.id !== article.id));
-      router.refresh();
+    const data = (await res.json()) as { ok?: boolean; message?: string };
+    if (!res.ok || !data.ok) {
+      setFeedback({
+        type: "error",
+        text: data.message || "Suppression impossible.",
+      });
+      return;
     }
+    if (editingId === article.id) resetForm();
+    setPublications((prev) => prev.filter((p) => p.id !== article.id));
+    router.refresh();
   }
 
   return (
     <div className="grid gap-8 lg:grid-cols-12">
-      {/* Formulaire de publication */}
+      {/* Formulaire de publication / modification */}
       <div className="rounded-[var(--radius-card)] border border-[var(--color-border-neutral)] bg-[var(--color-surface-card)] p-6 shadow-[var(--shadow-subtle)] lg:col-span-7">
-        <div className="flex items-center gap-2.5 border-b border-[var(--color-border-neutral)] pb-4">
-          <Newspaper
-            className="h-5 w-5 text-[var(--color-brand-orange-accessible)]"
-            aria-hidden="true"
-          />
-          <h2 className="font-display text-lg font-bold text-[var(--color-ink-charcoal)]">
-            Nouvelle publication (Actualités &amp; Accueil)
-          </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[var(--color-border-neutral)] pb-4">
+          <div className="flex items-center gap-2.5">
+            <Newspaper
+              className="h-5 w-5 text-[var(--color-brand-orange-accessible)]"
+              aria-hidden="true"
+            />
+            <h2 className="font-display text-lg font-bold text-[var(--color-ink-charcoal)]">
+              {editingId
+                ? "Modifier la publication"
+                : "Nouvelle publication (Actualités & Accueil)"}
+            </h2>
+          </div>
+
+          {editingId && (
+            <button
+              type="button"
+              onClick={resetForm}
+              className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] px-3 py-1 text-xs font-semibold text-[var(--color-ink-charcoal)]"
+            >
+              <X className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Annuler la modification</span>
+            </button>
+          )}
         </div>
 
         <div className="mt-5 space-y-5">
@@ -355,7 +449,11 @@ export function PublisherWorkspace({
             >
               <Send className="h-4 w-4" aria-hidden="true" />
               <span>
-                {submitting ? "Enregistrement..." : "Publier maintenant"}
+                {submitting
+                  ? "Enregistrement..."
+                  : editingId
+                    ? "Enregistrer et publier"
+                    : "Publier maintenant"}
               </span>
             </button>
 
@@ -377,8 +475,9 @@ export function PublisherWorkspace({
           Publications enregistrées ({publications.length})
         </h2>
         <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
-          Les publications actives s&apos;affichent automatiquement sur
-          l&apos;accueil et dans le menu Actualités.
+          {role === "super_admin"
+            ? "En tant que Super Administrateur, vous pouvez modifier ou supprimer toute publication sans limite de temps."
+            : "Vous pouvez modifier vos publications pendant 72 heures. Passé ce délai, seul le Super Administrateur peut les modifier ou les supprimer."}
         </p>
 
         {publications.length === 0 ? (
@@ -388,89 +487,138 @@ export function PublisherWorkspace({
           </div>
         ) : (
           <div className="mt-5 space-y-4">
-            {publications.map((article) => (
-              <article
-                key={article.id}
-                className="rounded-[var(--radius-control)] border border-[var(--color-border-neutral)] bg-[var(--color-surface-warm)] p-4"
-              >
-                <div className="flex gap-3.5">
-                  {article.coverImagePath && (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={article.coverImagePath}
-                      alt={article.coverImageAlt || article.title}
-                      className="h-16 w-20 shrink-0 rounded object-cover"
-                    />
-                  )}
-                  <div className="min-w-0 flex-1">
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--color-brand-orange-accessible)]">
-                        {article.category}
-                      </span>
-                      <span
-                        className={`rounded-[var(--radius-pill)] px-2.5 py-0.5 text-[0.7rem] font-bold ${
-                          article.status === "published"
-                            ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)]"
-                            : "bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)]"
-                        }`}
-                      >
-                        {article.status === "published" ? "Publié" : "Brouillon"}
-                      </span>
+            {publications.map((article) => {
+              const windowInfo = getEditWindowInfo(article);
+              const canEditOrDelete =
+                role === "super_admin" || windowInfo.within72h;
+
+              return (
+                <article
+                  key={article.id}
+                  className="rounded-[var(--radius-control)] border border-[var(--color-border-neutral)] bg-[var(--color-surface-warm)] p-4"
+                >
+                  <div className="flex gap-3.5">
+                    {article.coverImagePath && (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={article.coverImagePath}
+                        alt={article.coverImageAlt || article.title}
+                        className="h-16 w-20 shrink-0 rounded object-cover"
+                      />
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="text-[0.7rem] font-bold uppercase tracking-wider text-[var(--color-brand-orange-accessible)]">
+                          {article.category}
+                        </span>
+                        <span
+                          className={`rounded-[var(--radius-pill)] px-2.5 py-0.5 text-[0.7rem] font-bold ${
+                            article.status === "published"
+                              ? "bg-[var(--color-status-success-bg)] text-[var(--color-status-success)]"
+                              : "bg-[var(--color-status-warning-bg)] text-[var(--color-status-warning)]"
+                          }`}
+                        >
+                          {article.status === "published"
+                            ? "Publié"
+                            : "Brouillon"}
+                        </span>
+                      </div>
+
+                      <h3 className="mt-1 font-display text-sm font-bold leading-snug text-[var(--color-ink-charcoal)]">
+                        {article.title}
+                      </h3>
+                      <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
+                        {article.publishedAt} · {article.author}
+                      </p>
+
+                      {role !== "super_admin" && (
+                        <p className="mt-1.5 inline-flex items-center gap-1 text-[0.7rem] font-semibold text-[var(--color-ink-muted)]">
+                          {windowInfo.within72h ? (
+                            <Clock
+                              className="h-3 w-3 text-[var(--color-brand-orange-accessible)]"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <Lock
+                              className="h-3 w-3 text-[var(--color-status-error)]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span>{windowInfo.label}</span>
+                        </p>
+                      )}
                     </div>
-
-                    <h3 className="mt-1 font-display text-sm font-bold leading-snug text-[var(--color-ink-charcoal)]">
-                      {article.title}
-                    </h3>
-                    <p className="mt-1 text-xs text-[var(--color-ink-muted)]">
-                      {article.publishedAt} · {article.author}
-                    </p>
                   </div>
-                </div>
 
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-neutral)] pt-3">
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      type="button"
-                      onClick={() => handleToggleStatus(article)}
-                      className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] px-3 py-1 text-xs font-semibold text-[var(--color-ink-charcoal)] hover:border-[var(--color-brand-violet)]"
-                    >
-                      {article.status === "published" ? (
+                  <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--color-border-neutral)] pt-3">
+                    <div className="flex flex-wrap gap-2">
+                      {canEditOrDelete && (
                         <>
-                          <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Passer en brouillon</span>
-                        </>
-                      ) : (
-                        <>
-                          <Eye className="h-3.5 w-3.5" aria-hidden="true" />
-                          <span>Publier</span>
+                          <button
+                            type="button"
+                            onClick={() => startEditing(article)}
+                            className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-brand-violet)] bg-[var(--color-surface-card)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-violet)]"
+                          >
+                            <Pencil className="h-3 w-3" aria-hidden="true" />
+                            <span>Modifier</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleToggleStatus(article)}
+                            className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] border border-[var(--color-border-strong)] bg-[var(--color-surface-card)] px-3 py-1 text-xs font-semibold text-[var(--color-ink-charcoal)]"
+                          >
+                            {article.status === "published" ? (
+                              <>
+                                <EyeOff
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Brouillon</span>
+                              </>
+                            ) : (
+                              <>
+                                <Eye
+                                  className="h-3.5 w-3.5"
+                                  aria-hidden="true"
+                                />
+                                <span>Publier</span>
+                              </>
+                            )}
+                          </button>
                         </>
                       )}
-                    </button>
 
-                    {article.status === "published" && (
-                      <Link
-                        href={`/actualites/${article.slug}`}
-                        target="_blank"
-                        className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-violet-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-violet)]"
+                      {article.status === "published" && (
+                        <Link
+                          href={`/actualites/${article.slug}`}
+                          target="_blank"
+                          className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-brand-violet-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-brand-violet)]"
+                        >
+                          <span>Voir</span>
+                          <ExternalLink
+                            className="h-3 w-3"
+                            aria-hidden="true"
+                          />
+                        </Link>
+                      )}
+                    </div>
+
+                    {canEditOrDelete && (
+                      <button
+                        type="button"
+                        onClick={() => handleDelete(article)}
+                        aria-label={`Supprimer ${article.title}`}
+                        className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold text-[var(--color-status-error)] hover:bg-[var(--color-status-error-bg)]"
                       >
-                        <span>Voir</span>
-                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                      </Link>
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                        <span>Supprimer</span>
+                      </button>
                     )}
                   </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleDelete(article)}
-                    aria-label={`Supprimer ${article.title}`}
-                    className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] px-2.5 py-1 text-xs font-semibold text-[var(--color-status-error)] hover:bg-[var(--color-status-error-bg)]"
-                  >
-                    <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>Supprimer</span>
-                  </button>
-                </div>
-              </article>
-            ))}
+                </article>
+              );
+            })}
           </div>
         )}
       </div>

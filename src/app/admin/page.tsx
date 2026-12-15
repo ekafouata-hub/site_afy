@@ -72,7 +72,10 @@ export default async function AdminPage() {
             <AdminLogoutButton />
           </div>
 
-          <PublisherWorkspace initialPublications={allPublications} />
+          <PublisherWorkspace
+            initialPublications={allPublications}
+            role={session.role}
+          />
         </div>
       </section>
     );
@@ -104,7 +107,10 @@ export default async function AdminPage() {
         <SuperAdminPublishersManager initialPublishers={publishers} />
 
         {/* Éditeur et liste des publications */}
-        <PublisherWorkspace initialPublications={allPublications} />
+        <PublisherWorkspace
+          initialPublications={allPublications}
+          role={session.role}
+        />
 
         {/* État technique CMS & Modules */}
         <div className="grid gap-6 md:grid-cols-3">

@@ -94,7 +94,25 @@ export async function POST(request: Request) {
     }
 
     const publisher = findPublisherByEmail(email);
-    if (!publisher || !verifyPassword(password, publisher.passwordHash)) {
+    if (!publisher) {
+      return NextResponse.json(
+        { ok: false, message: "Adresse email ou mot de passe incorrect." },
+        { status: 401 }
+      );
+    }
+
+    if (!publisher.passwordSetupDone || !publisher.passwordHash) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "Votre mot de passe n'a pas encore été défini. Utilisez le lien reçu par email pour activer votre accès.",
+        },
+        { status: 403 }
+      );
+    }
+
+    if (!verifyPassword(password, publisher.passwordHash)) {
       return NextResponse.json(
         { ok: false, message: "Adresse email ou mot de passe incorrect." },
         { status: 401 }

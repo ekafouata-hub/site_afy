@@ -1,6 +1,6 @@
 import React from "react";
 import Link from "next/link";
-import { Mail, MapPin, Phone, MessageSquare } from "lucide-react";
+import { Mail, MapPin, Phone, MessageSquare, LogIn } from "lucide-react";
 import { AfyLogo } from "@/components/brand/AfyLogo";
 import { organizationProfile } from "@/data/organization";
 import { navigationLinks } from "@/data/site-config";
@@ -133,7 +133,7 @@ export function SiteFooter() {
         </div>
 
         {/* Séparateur bas de page */}
-        <div className="mt-8 flex flex-col gap-3 border-t border-[var(--color-border-on-dark)] pt-5 text-xs text-[var(--color-ink-on-dark-muted)] md:flex-row md:items-center md:justify-between">
+        <div className="mt-8 flex flex-col gap-4 border-t border-[var(--color-border-on-dark)] pt-5 text-xs text-[var(--color-ink-on-dark-muted)] md:flex-row md:items-center md:justify-between">
           <p>
             © {currentYear} {organizationProfile.fullName} — «{" "}
             {organizationProfile.motto} ».
@@ -151,8 +151,12 @@ export function SiteFooter() {
             >
               Politique de confidentialité
             </Link>
-            <Link href="/admin" className="transition-colors hover:text-white">
-              Administration CMS
+            <Link
+              href="/admin"
+              className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] border border-[var(--color-border-on-dark)] bg-white/10 px-3.5 py-1.5 font-display text-xs font-bold text-white transition-colors hover:border-[var(--color-brand-orange-on-dark)] hover:bg-[var(--color-brand-orange)]"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>Se connecter</span>
             </Link>
           </div>
         </div>
