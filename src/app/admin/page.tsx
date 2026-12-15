@@ -5,6 +5,7 @@ import { Database, FileEdit, AlertCircle, Inbox } from "lucide-react";
 import { getAdminSession } from "@/lib/auth/admin-session";
 import { cmsRepository, getCmsProviderStatus } from "@/lib/cms/repository";
 import { listPublishers } from "@/lib/cms/users-store";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 import { featureFlags } from "@/data/site-config";
 import {
   AdminLoginForm,
@@ -26,6 +27,19 @@ async function readSubmissionCounts(): Promise<Record<string, number>> {
     partners: 0,
     volunteers: 0,
   };
+
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    for (const kind of Object.keys(counts)) {
+      const { count } = await supabase
+        .from("afy_submissions")
+        .select("id", { count: "exact", head: true })
+        .eq("kind", kind);
+      counts[kind] = count ?? 0;
+    }
+    return counts;
+  }
+
   for (const kind of Object.keys(counts)) {
     try {
       const file = path.join(process.cwd(), ".afy-submissions", `${kind}.jsonl`);
@@ -51,7 +65,7 @@ export default async function AdminPage() {
     );
   }
 
-  const allPublications = cmsRepository.getNewsArticles({
+  const allPublications = await cmsRepository.getNewsArticles({
     includeDrafts: true,
   });
 
@@ -85,7 +99,7 @@ export default async function AdminPage() {
   const cmsStatus = getCmsProviderStatus();
   const allProjects = cmsRepository.getProjects({ includeDrafts: true });
   const pendingItems = cmsRepository.getPendingAdminItems();
-  const publishers = listPublishers();
+  const publishers = await listPublishers();
   const submissionCounts = await readSubmissionCounts();
 
   return (

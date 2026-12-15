@@ -2,7 +2,7 @@ import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/data/site-config";
 import { cmsRepository } from "@/lib/cms/repository";
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const staticRoutes = [
     "",
     "/a-propos",
@@ -18,7 +18,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   ];
 
   const projects = cmsRepository.getProjects({ includeDrafts: false });
-  const articles = cmsRepository.getNewsArticles({ includeDrafts: false });
+  const articles = await cmsRepository.getNewsArticles({ includeDrafts: false });
 
   const now = new Date();
 

@@ -69,7 +69,8 @@ async function requireSuperAdmin() {
 export async function GET() {
   const auth = await requireSuperAdmin();
   if ("error" in auth) return auth.error;
-  return NextResponse.json({ ok: true, publishers: listPublishers() });
+  const publishers = await listPublishers();
+  return NextResponse.json({ ok: true, publishers });
 }
 
 export async function POST(request: Request) {

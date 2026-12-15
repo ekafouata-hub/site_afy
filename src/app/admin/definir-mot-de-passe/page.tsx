@@ -16,7 +16,7 @@ export default async function DefinePasswordPage({
   searchParams: Promise<{ token?: string }>;
 }) {
   const { token } = await searchParams;
-  const invitedUser = token ? findPublisherByInviteToken(token) : null;
+  const invitedUser = token ? await findPublisherByInviteToken(token) : null;
 
   return (
     <section className="container-institutional py-20">

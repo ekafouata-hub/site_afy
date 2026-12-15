@@ -82,7 +82,9 @@ Aucune connexion à un CMS externe (Sanity / Strapi) n'est active par défaut : 
 - L'espace réservé `/admin` dispose de deux niveaux d'accès :
   - **Super Administrateur** (connexion via `ADMIN_ACCESS_CODE` ou `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`) : pilote l'ensemble du CMS, ajoute/suspend/supprime des comptes **Chargé de publications** (email + mot de passe haché avec `scrypt`), publie des actualités et consulte les brouillons et soumissions.
   - **Chargé de publications** (connexion par email + mot de passe fourni par le Super Administrateur) : accède uniquement à l'éditeur de publications (ajout de photo, titre, catégorie, contenu) ; chaque publication mise en ligne apparaît automatiquement sur la page d'accueil (`/`) et dans `/actualites`.
-- Note d'hébergement : les comptes rédacteurs, publications et photos téléversées sont stockés localement dans `.afy-data/` (adapté à un serveur Node/VPS avec disque persistant ; pour un hébergement serverless sans disque persistant, raccorder un CMS externe Sanity/Strapi ou un stockage objet/base de données).
+- Note d'hébergement & Supabase (Netlify / Vercel / Production) :
+  - Sans variables Supabase, les données dynamiques sont stockées localement dans `.afy-data/`.
+  - Pour un déploiement en ligne (ex. **Netlify**), exécutez [`supabase/schema.sql`](supabase/schema.sql) dans **Supabase → SQL Editor**, renseignez `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` (ainsi que `SUPER_ADMIN_EMAIL`, `SUPER_ADMIN_PASSWORD`, `ADMIN_SESSION_SECRET`, `ADMIN_ACCESS_CODE`) dans les variables d'environnement de Netlify et dans `.env.local`, puis lancez `npm run supabase:seed` pour synchroniser le Super Admin.
 - Les modules configurables via `.env` :
   - `NEXT_PUBLIC_FEATURE_NEWS=false` (module Actualités/Blog)
   - `NEXT_PUBLIC_FEATURE_VOLUNTEER=true` (module Bénévolat)

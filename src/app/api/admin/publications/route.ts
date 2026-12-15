@@ -68,9 +68,10 @@ export async function GET() {
       { status: 401 }
     );
   }
+  const publications = await listDynamicNews({ includeDrafts: true });
   return NextResponse.json({
     ok: true,
-    publications: listDynamicNews({ includeDrafts: true }),
+    publications,
   });
 }
 
@@ -145,7 +146,7 @@ export async function PUT(request: Request) {
     );
   }
 
-  const existing = findDynamicNewsById(parsed.data.id);
+  const existing = await findDynamicNewsById(parsed.data.id);
   if (!existing) {
     return NextResponse.json(
       { ok: false, message: "Publication introuvable." },
@@ -202,7 +203,7 @@ export async function PATCH(request: Request) {
     );
   }
 
-  const existing = findDynamicNewsById(parsed.data.id);
+  const existing = await findDynamicNewsById(parsed.data.id);
   if (!existing) {
     return NextResponse.json(
       { ok: false, message: "Publication introuvable." },
@@ -253,7 +254,7 @@ export async function DELETE(request: Request) {
     );
   }
 
-  const existing = findDynamicNewsById(id);
+  const existing = await findDynamicNewsById(id);
   if (!existing) {
     return NextResponse.json(
       { ok: false, message: "Publication introuvable." },

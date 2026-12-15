@@ -4,6 +4,7 @@ import path from "node:path";
 import { NextResponse } from "next/server";
 import type { ZodType } from "zod";
 import { checkRateLimit, isSuspiciousSubmission } from "@/lib/security/rate-limit";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 interface SubmissionOptions<T extends { honeypot?: string; startedAt?: number }> {
   request: Request;
@@ -94,21 +95,38 @@ export async function handleFormSubmission<
     }
   }
 
-  let storedLocally = false;
-  try {
-    const dir = path.join(process.cwd(), ".afy-submissions");
-    await fs.mkdir(dir, { recursive: true });
-    await fs.appendFile(
-      path.join(dir, `${kind}.jsonl`),
-      JSON.stringify(record) + "\n",
-      "utf8"
-    );
-    storedLocally = true;
-  } catch {
-    storedLocally = false;
+  let storedInSupabase = false;
+  const supabase = getSupabaseAdmin();
+  if (supabase) {
+    try {
+      const { error } = await supabase.from("afy_submissions").insert({
+        reference_id: referenceId,
+        kind,
+        payload: sanitizedData,
+      });
+      storedInSupabase = !error;
+    } catch {
+      storedInSupabase = false;
+    }
   }
 
-  if (!webhookDelivered && !storedLocally) {
+  let storedLocally = false;
+  if (!storedInSupabase) {
+    try {
+      const dir = path.join(process.cwd(), ".afy-submissions");
+      await fs.mkdir(dir, { recursive: true });
+      await fs.appendFile(
+        path.join(dir, `${kind}.jsonl`),
+        JSON.stringify(record) + "\n",
+        "utf8"
+      );
+      storedLocally = true;
+    } catch {
+      storedLocally = false;
+    }
+  }
+
+  if (!webhookDelivered && !storedInSupabase && !storedLocally) {
     return NextResponse.json(
       {
         ok: false,
@@ -123,10 +141,9 @@ export async function handleFormSubmission<
     ok: true,
     referenceId,
     message: `${successLabel} (référence : ${referenceId}).${
-      webhookDelivered
+      storedInSupabase || webhookDelivered
         ? ""
-        : " Votre demande a été enregistrée côté serveur en attente de raccordement SMTP/CRM."
+        : " Votre demande a été enregistrée côté serveur en attente de raccordement Supabase/SMTP."
     }`,
   });
 }
-

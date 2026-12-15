@@ -17,7 +17,7 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const article = cmsRepository.getNewsBySlug(slug);
+  const article = await cmsRepository.getNewsBySlug(slug);
   if (!article) return { title: "Publication introuvable" };
 
   return {
@@ -33,13 +33,12 @@ export default async function NewsDetailPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const article = cmsRepository.getNewsBySlug(slug);
+  const article = await cmsRepository.getNewsBySlug(slug);
   if (!article) {
     notFound();
   }
 
-  const allArticles = cmsRepository
-    .getNewsArticles()
+  const allArticles = (await cmsRepository.getNewsArticles())
     .filter((a) => a.slug !== article.slug)
     .slice(0, 2);
 

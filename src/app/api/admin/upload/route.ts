@@ -3,17 +3,22 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import { NextResponse } from "next/server";
 import { getAdminSession } from "@/lib/auth/admin-session";
+import { getSupabaseAdmin } from "@/lib/supabase/server";
 
 const MAX_BYTES = 5 * 1024 * 1024; // 5 Mo
 const UPLOAD_DIR = path.join(process.cwd(), ".afy-data", "uploads");
 
+const MIME_BY_EXT: Record<"jpg" | "png" | "webp", string> = {
+  jpg: "image/jpeg",
+  png: "image/png",
+  webp: "image/webp",
+};
+
 function detectImageExtension(buf: Buffer): "jpg" | "png" | "webp" | null {
   if (buf.length < 12) return null;
-  // JPEG: FF D8 FF
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) {
     return "jpg";
   }
-  // PNG: 89 50 4E 47 0D 0A 1A 0A
   if (
     buf[0] === 0x89 &&
     buf[1] === 0x50 &&
@@ -22,7 +27,6 @@ function detectImageExtension(buf: Buffer): "jpg" | "png" | "webp" | null {
   ) {
     return "png";
   }
-  // WEBP: "RIFF" .... "WEBP"
   if (
     buf.subarray(0, 4).toString("ascii") === "RIFF" &&
     buf.subarray(8, 12).toString("ascii") === "WEBP"
@@ -84,6 +88,38 @@ export async function POST(request: Request) {
   }
 
   const filename = `news-${Date.now()}-${crypto.randomBytes(5).toString("hex")}.${ext}`;
+  const supabase = getSupabaseAdmin();
+
+  if (supabase) {
+    const objectPath = `publications/${filename}`;
+    const { error } = await supabase.storage
+      .from("afy-media")
+      .upload(objectPath, buffer, {
+        contentType: MIME_BY_EXT[ext],
+        upsert: false,
+      });
+
+    if (error) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message: `Erreur Supabase Storage : ${error.message}`,
+        },
+        { status: 500 }
+      );
+    }
+
+    const { data: pubData } = supabase.storage
+      .from("afy-media")
+      .getPublicUrl(objectPath);
+
+    return NextResponse.json({
+      ok: true,
+      url: pubData.publicUrl,
+      filename,
+    });
+  }
+
   await fs.mkdir(UPLOAD_DIR, { recursive: true });
   await fs.writeFile(path.join(UPLOAD_DIR, filename), buffer);
 

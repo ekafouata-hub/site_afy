@@ -8,7 +8,7 @@ import {
   getConfiguredSuperAdminCredentials,
   verifyPassword,
 } from "@/lib/auth/admin-session";
-import { findPublisherByEmail } from "@/lib/cms/users-store";
+import { findUserByEmail } from "@/lib/cms/users-store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
 
 function isHttpsRequest(request: Request): boolean {
@@ -93,15 +93,15 @@ export async function POST(request: Request) {
       );
     }
 
-    const publisher = findPublisherByEmail(email);
-    if (!publisher) {
+    const user = await findUserByEmail(email);
+    if (!user) {
       return NextResponse.json(
         { ok: false, message: "Adresse email ou mot de passe incorrect." },
         { status: 401 }
       );
     }
 
-    if (!publisher.passwordSetupDone || !publisher.passwordHash) {
+    if (!user.passwordSetupDone || !user.passwordHash) {
       return NextResponse.json(
         {
           ok: false,
@@ -112,31 +112,32 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!verifyPassword(password, publisher.passwordHash)) {
+    if (!verifyPassword(password, user.passwordHash)) {
       return NextResponse.json(
         { ok: false, message: "Adresse email ou mot de passe incorrect." },
         { status: 401 }
       );
     }
 
-    if (!publisher.active) {
+    if (!user.active) {
       return NextResponse.json(
         {
           ok: false,
           message:
-            "Ce compte rédacteur a été suspendu par le Super Administrateur.",
+            "Ce compte a été suspendu par le Super Administrateur.",
         },
         { status: 403 }
       );
     }
 
+    const userRole = user.role === "super_admin" ? "super_admin" : "publisher";
     const token = createAdminSessionToken({
-      id: publisher.id,
-      email: publisher.email,
-      name: publisher.name,
-      role: "publisher",
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      role: userRole,
     });
-    const response = NextResponse.json({ ok: true, role: "publisher" });
+    const response = NextResponse.json({ ok: true, role: userRole });
     setSessionCookie(response, token, request);
     return response;
   }

@@ -13,6 +13,7 @@ import {
   findDynamicNewsBySlug,
   listDynamicNews,
 } from "@/lib/cms/news-store";
+import { isSupabaseConfigured } from "@/lib/supabase/server";
 import type {
   GalleryItem,
   InterventionDomain,
@@ -22,17 +23,24 @@ import type {
 } from "@/types/cms";
 
 export interface CmsProviderStatus {
-  provider: "local" | "sanity" | "strapi";
+  provider: "supabase" | "local" | "sanity" | "strapi";
   connected: boolean;
   label: string;
 }
 
 export function getCmsProviderStatus(): CmsProviderStatus {
+  if (isSupabaseConfigured()) {
+    return {
+      provider: "supabase",
+      connected: true,
+      label: "Supabase PostgreSQL + Storage connecté",
+    };
+  }
   const raw = (process.env.CMS_PROVIDER || "local").toLowerCase();
   if (raw === "sanity" && process.env.SANITY_PROJECT_ID) {
     return {
       provider: "sanity",
-      connected: false, // Connecteur Sanity prêt à être branché via @sanity/client
+      connected: false,
       label: "Sanity configuré (adaptateur prêt)",
     };
   }
@@ -46,7 +54,7 @@ export function getCmsProviderStatus(): CmsProviderStatus {
   return {
     provider: "local",
     connected: true,
-    label: "Couche de données typée locale (prête pour Sanity / Strapi)",
+    label: "Stockage local (.afy-data/) — Configurer Supabase pour la production",
   };
 }
 
@@ -80,18 +88,22 @@ export const cmsRepository = {
   getDonors: (): PartnerEntity[] => donorsList,
   getPartners: (): PartnerEntity[] => partnersList,
 
-  getNewsArticles: (options?: { includeDrafts?: boolean }): NewsArticle[] => {
-    const dynamicArticles = listDynamicNews(options);
+  getNewsArticles: async (options?: {
+    includeDrafts?: boolean;
+  }): Promise<NewsArticle[]> => {
+    const dynamicArticles = await listDynamicNews(options);
     const staticFiltered = options?.includeDrafts
       ? newsArticles
       : newsArticles.filter((a) => a.status === "published");
     return [...dynamicArticles, ...staticFiltered];
   },
-  getNewsBySlug: (slug: string): NewsArticle | undefined =>
-    findDynamicNewsBySlug(slug) ||
-    newsArticles.find((a) => a.slug === slug && a.status === "published"),
+
+  getNewsBySlug: async (slug: string): Promise<NewsArticle | undefined> => {
+    const dyn = await findDynamicNewsBySlug(slug);
+    if (dyn) return dyn;
+    return newsArticles.find((a) => a.slug === slug && a.status === "published");
+  },
 
   getGalleryItems: (): GalleryItem[] => galleryItems,
   getPendingAdminItems: () => pendingAdminItems,
 };
-

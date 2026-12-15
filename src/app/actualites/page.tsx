@@ -14,8 +14,8 @@ export const metadata: Metadata = {
   alternates: { canonical: "/actualites" },
 };
 
-export default function NewsPage() {
-  const articles = cmsRepository.getNewsArticles();
+export default async function NewsPage() {
+  const articles = await cmsRepository.getNewsArticles();
 
   const breadcrumbJsonLd = buildBreadcrumbJsonLd([
     { name: "Accueil", path: "/" },

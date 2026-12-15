@@ -23,13 +23,13 @@ export const metadata: Metadata = {
     "Site institutionnel officiel d'Action For Youth Rights (AFY). Promotion et défense des droits des jeunes, des enfants et des femmes à Parakou et au Bénin.",
 };
 
-export default function HomePage() {
+export default async function HomePage() {
   const domains = cmsRepository.getDomains();
   const featuredProject = cmsRepository.getFeaturedProject();
   const governance = cmsRepository.getGovernance();
   const donors = cmsRepository.getDonors();
   const partners = cmsRepository.getPartners();
-  const articles = cmsRepository.getNewsArticles();
+  const articles = await cmsRepository.getNewsArticles();
 
   return (
     <>
