@@ -1,0 +1,206 @@
+@import "tailwindcss";
+@import "../styles/tokens.css";
+
+@theme inline {
+  --color-brand-orange: var(--color-brand-orange);
+  --color-brand-violet: var(--color-brand-violet);
+  --color-brand-violet-deep: var(--color-brand-violet-deep);
+  --color-surface-warm: var(--color-surface-warm);
+  --color-surface-soft: var(--color-surface-soft);
+  --color-ink-charcoal: var(--color-ink-charcoal);
+  --color-ink-muted: var(--color-ink-muted);
+  --color-border-neutral: var(--color-border-neutral);
+  --font-display: var(--font-display-stack);
+  --font-sans: var(--font-sans-stack);
+  --font-editorial: var(--font-editorial-stack);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    background-color: var(--color-surface-warm);
+    color: var(--color-ink-charcoal);
+    font-family: var(--font-sans-stack);
+    font-size: 16px;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--color-surface-warm);
+    color: var(--color-ink-charcoal);
+    font-size: var(--text-body);
+    line-height: 1.65;
+    overflow-x: clip;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-display-stack);
+    letter-spacing: -0.02em;
+    color: inherit;
+  }
+
+  :focus-visible {
+    outline: 2.5px solid var(--color-brand-orange);
+    outline-offset: 3px;
+    border-radius: 4px;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-violet-soft);
+    color: var(--color-brand-violet-deep);
+  }
+}
+
+.font-display {
+  font-family: var(--font-display-stack);
+}
+
+.font-editorial {
+  font-family: var(--font-editorial-stack);
+}
+
+.container-institutional {
+  width: 100%;
+  max-width: var(--container-max);
+  margin-inline: auto;
+  padding-inline: clamp(1.125rem, 3.2vw, 2.5rem);
+}
+
+.reading-measure {
+  max-width: var(--container-reading);
+}
+
+.text-display {
+  font-size: var(--text-display);
+  line-height: 1.08;
+  letter-spacing: -0.028em;
+}
+
+.text-h1 {
+  font-size: var(--text-h1);
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+}
+
+.text-h2 {
+  font-size: var(--text-h2);
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+
+.text-h3 {
+  font-size: var(--text-h3);
+  line-height: 1.26;
+  letter-spacing: -0.015em;
+}
+
+.eyebrow-label {
+  font-family: var(--font-display-stack);
+  font-size: var(--text-label);
+  font-weight: 700;
+  letter-spacing: 0.13em;
+  text-transform: uppercase;
+}
+
+/* Marquee fluide pour bandeaux bailleurs & partenaires */
+@keyframes afy-marquee-left {
+  0% {
+    transform: translateX(0%);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes afy-marquee-right {
+  0% {
+    transform: translateX(-50%);
+  }
+  100% {
+    transform: translateX(0%);
+  }
+}
+
+.marquee-track-left {
+  display: flex;
+  width: max-content;
+  animation: afy-marquee-left 34s linear infinite;
+}
+
+.marquee-track-right {
+  display: flex;
+  width: max-content;
+  animation: afy-marquee-right 38s linear infinite;
+}
+
+.marquee-wrapper:hover .marquee-track-left,
+.marquee-wrapper:hover .marquee-track-right,
+.marquee-wrapper:focus-within .marquee-track-left,
+.marquee-wrapper:focus-within .marquee-track-right {
+  animation-play-state: paused;
+}
+
+/* Boutons d'action interactifs */
+.afy-action-btn {
+  position: relative;
+  overflow: hidden;
+  transition:
+    transform 240ms var(--ease-editorial),
+    box-shadow 240ms var(--ease-editorial),
+    background-color 220ms ease,
+    border-color 220ms ease,
+    color 220ms ease;
+}
+
+.afy-action-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 10px 24px rgba(111, 33, 135, 0.18);
+}
+
+.afy-action-btn:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Lien d'évitement accessible */
+.skip-link {
+  position: absolute;
+  left: -9999px;
+  top: 0;
+  z-index: 100;
+  background: var(--color-brand-violet-deep);
+  color: #ffffff;
+  padding: 0.75rem 1.25rem;
+  font-weight: 600;
+  font-size: 0.9375rem;
+}
+
+.skip-link:focus {
+  left: 1rem;
+  top: 1rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  .marquee-track-left,
+  .marquee-track-right {
+    animation: none !important;
+    width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

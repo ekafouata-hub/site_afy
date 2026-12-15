@@ -1,0 +1,134 @@
+/* ==========================================================================
+   AFY Design System Tokens — Light & Dark Modes
+   Couleurs officielles prélevées directement sur le logo AFY :
+   - Orange officiel : #FC8A03
+   - Violet officiel : #6F2187
+   ========================================================================== */
+
+:root {
+  color-scheme: light;
+
+  /* Couleurs officielles extraites du logo AFY */
+  --color-brand-orange: #fc8a03;
+  --color-brand-orange-hover: #e07600;
+  --color-brand-orange-accessible: #ad5200;
+  --color-brand-orange-on-dark: #ff9f2e;
+  --color-brand-orange-soft: #fff3e4;
+
+  --color-brand-violet: #6f2187;
+  --color-brand-violet-hover: #58186c;
+  --color-brand-violet-deep: #2b0938;
+  --color-brand-violet-soft: #f5ebf8;
+
+  /* Surfaces & Neutres chaleureux (Mode Clair) */
+  --color-surface-warm: #faf8f5;
+  --color-surface-soft: #f2ede7;
+  --color-surface-card: #ffffff;
+  --color-surface-dark: #1c0525;
+  --color-surface-elevated: #ffffff;
+
+  /* Encres & Hiérarchie typographique */
+  --color-ink-charcoal: #19151d;
+  --color-ink-secondary: #362f3d;
+  --color-ink-muted: #524a5c;
+  --color-ink-on-dark: #ffffff;
+  --color-ink-on-dark-muted: #e5d8ee;
+
+  /* Bordures & Séparateurs */
+  --color-border-neutral: #e4ddd4;
+  --color-border-strong: #c8beb1;
+  --color-border-on-dark: rgba(255, 255, 255, 0.16);
+
+  /* États fonctionnels */
+  --color-status-success: #166534;
+  --color-status-success-bg: #ecfdf3;
+  --color-status-success-border: #bbf7d0;
+  --color-status-error: #b42318;
+  --color-status-error-bg: #fef3f2;
+  --color-status-error-border: #fecaca;
+  --color-status-warning: #92400e;
+  --color-status-warning-bg: #fffbeb;
+
+  /* Typographies */
+  --font-display-stack: var(--font-display), "Plus Jakarta Sans", system-ui, sans-serif;
+  --font-sans-stack: var(--font-sans), "Inter", system-ui, sans-serif;
+  --font-editorial-stack: var(--font-editorial), "Instrument Serif", Georgia, serif;
+
+  /* Échelle typographique */
+  --text-display: clamp(2.2rem, 4.3vw, 3.85rem);
+  --text-h1: clamp(2rem, 3.6vw, 3.35rem);
+  --text-h2: clamp(1.65rem, 2.7vw, 2.5rem);
+  --text-h3: clamp(1.3rem, 1.9vw, 1.65rem);
+  --text-h4: 1.1875rem;
+  --text-body-lg: clamp(1.0625rem, 1.25vw, 1.225rem);
+  --text-body: 1.03125rem;
+  --text-body-sm: 0.9375rem;
+  --text-caption: 0.875rem;
+  --text-label: 0.8125rem;
+
+  /* Largeurs & Espacements */
+  --container-max: 82rem;
+  --container-reading: 48rem;
+  --section-py: clamp(4.25rem, 7.2vw, 6.75rem);
+  --section-py-tight: clamp(3rem, 5vw, 4.5rem);
+
+  /* Rayons contextuels */
+  --radius-editorial: 0.375rem;
+  --radius-card: 0.875rem;
+  --radius-control: 0.625rem;
+  --radius-pill: 9999px;
+
+  /* Ombres */
+  --shadow-subtle: 0 2px 6px rgba(25, 21, 29, 0.04), 0 8px 22px rgba(43, 9, 56, 0.05);
+  --shadow-elevated: 0 12px 36px rgba(43, 9, 56, 0.11), 0 2px 6px rgba(25, 21, 29, 0.06);
+
+  /* Motion */
+  --duration-fast: 180ms;
+  --duration-base: 280ms;
+  --duration-slow: 500ms;
+  --ease-editorial: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Mode Sombre institutionnel (noir / anthracite violet profond) */
+html.dark {
+  color-scheme: dark;
+
+  --color-brand-orange: #fc8a03;
+  --color-brand-orange-hover: #ff9f2e;
+  --color-brand-orange-accessible: #ff9f2e;
+  --color-brand-orange-on-dark: #ff9f2e;
+  --color-brand-orange-soft: rgba(252, 138, 3, 0.14);
+
+  --color-brand-violet: #b777cf;
+  --color-brand-violet-hover: #ca95de;
+  --color-brand-violet-deep: #1e0829;
+  --color-brand-violet-soft: rgba(183, 119, 207, 0.16);
+
+  --color-surface-warm: #0e0c12;
+  --color-surface-soft: #16131c;
+  --color-surface-card: #1b1723;
+  --color-surface-dark: #09070c;
+  --color-surface-elevated: #221d2c;
+
+  --color-ink-charcoal: #f5f2f8;
+  --color-ink-secondary: #dcd5e6;
+  --color-ink-muted: #b1a7bf;
+  --color-ink-on-dark: #ffffff;
+  --color-ink-on-dark-muted: #dfd2eb;
+
+  --color-border-neutral: #2d2638;
+  --color-border-strong: #443a54;
+  --color-border-on-dark: rgba(255, 255, 255, 0.16);
+
+  --color-status-success: #4ade80;
+  --color-status-success-bg: rgba(22, 101, 52, 0.25);
+  --color-status-success-border: rgba(74, 222, 128, 0.35);
+  --color-status-error: #fca5a5;
+  --color-status-error-bg: rgba(180, 35, 24, 0.25);
+  --color-status-error-border: rgba(252, 165, 165, 0.35);
+  --color-status-warning: #fcd34d;
+  --color-status-warning-bg: rgba(146, 64, 14, 0.25);
+
+  --shadow-subtle: 0 2px 10px rgba(0, 0, 0, 0.35);
+  --shadow-elevated: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
