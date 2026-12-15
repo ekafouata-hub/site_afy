@@ -15,6 +15,8 @@ import {
   EngagementCtaSection,
 } from "@/components/sections/HomeInstitutionalSections";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Action For Youth Rights (AFY) — ONG béninoise pour les droits des jeunes",
   description:

@@ -158,42 +158,62 @@ export function NewsExplorer({
             {paginated.map((article) => (
               <article
                 key={article.id}
-                className="flex flex-col justify-between rounded-[var(--radius-card)] border border-[var(--color-border-neutral)] bg-[var(--color-surface-card)] p-6"
+                className="group flex flex-col justify-between overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border-neutral)] bg-[var(--color-surface-card)] shadow-[var(--shadow-subtle)] transition-all duration-300 hover:-translate-y-1 hover:border-[var(--color-brand-violet)] hover:shadow-[var(--shadow-elevated)]"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-2 text-xs">
-                    <span className="font-semibold text-[var(--color-brand-orange-accessible)]">
-                      {article.category}
-                    </span>
-                    {article.publishedAt && (
-                      <time
-                        dateTime={article.publishedAt}
-                        className="text-[var(--color-ink-muted)]"
+                  {article.coverImagePath && (
+                    <div className="relative aspect-[16/10] w-full overflow-hidden bg-[var(--color-surface-dark)]">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={article.coverImagePath}
+                        alt={article.coverImageAlt || article.title}
+                        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
+                      />
+                    </div>
+                  )}
+                  <div className="p-6">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <span className="font-bold uppercase tracking-wider text-[var(--color-brand-orange-accessible)]">
+                        {article.category}
+                      </span>
+                      {article.publishedAt && (
+                        <time
+                          dateTime={article.publishedAt}
+                          className="text-[var(--color-ink-muted)]"
+                        >
+                          {article.publishedAt}
+                        </time>
+                      )}
+                    </div>
+                    <h2 className="mt-3 font-display text-xl font-bold leading-snug text-[var(--color-ink-charcoal)]">
+                      <Link
+                        href={`/actualites/${article.slug}`}
+                        className="hover:text-[var(--color-brand-violet)]"
                       >
-                        {article.publishedAt}
-                      </time>
-                    )}
+                        {article.title}
+                      </Link>
+                    </h2>
+                    <p className="mt-3 text-sm leading-relaxed text-[var(--color-ink-muted)]">
+                      {article.excerpt}
+                    </p>
                   </div>
-                  <h2 className="mt-3 font-display text-xl font-bold text-[var(--color-ink-charcoal)]">
-                    <Link
-                      href={`/actualites/${article.slug}`}
-                      className="hover:text-[var(--color-brand-violet)]"
-                    >
-                      {article.title}
-                    </Link>
-                  </h2>
-                  <p className="mt-3 text-sm leading-relaxed text-[var(--color-ink-muted)]">
-                    {article.excerpt}
-                  </p>
                 </div>
-                <div className="mt-5 border-t border-[var(--color-border-neutral)] pt-4">
+                <div className="flex items-center justify-between border-t border-[var(--color-border-neutral)] px-6 py-4">
                   <Link
                     href={`/actualites/${article.slug}`}
-                    className="inline-flex items-center gap-1.5 font-display text-xs font-semibold text-[var(--color-brand-violet)] hover:text-[var(--color-brand-orange-accessible)]"
+                    className="inline-flex items-center gap-1.5 font-display text-xs font-bold text-[var(--color-brand-violet)] hover:text-[var(--color-brand-orange-accessible)]"
                   >
                     <span>Lire l&apos;article</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    <ArrowRight
+                      className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1"
+                      aria-hidden="true"
+                    />
                   </Link>
+                  {article.author && (
+                    <span className="text-xs text-[var(--color-ink-muted)]">
+                      {article.author}
+                    </span>
+                  )}
                 </div>
               </article>
             ))}

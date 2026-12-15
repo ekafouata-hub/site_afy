@@ -5,13 +5,44 @@ import {
   ADMIN_COOKIE_NAME,
   createAdminSessionToken,
   getConfiguredAdminCode,
+  getConfiguredSuperAdminCredentials,
+  verifyPassword,
 } from "@/lib/auth/admin-session";
+import { findPublisherByEmail } from "@/lib/cms/users-store";
 import { checkRateLimit } from "@/lib/security/rate-limit";
+
+function isHttpsRequest(request: Request): boolean {
+  const proto = request.headers.get("x-forwarded-proto");
+  if (proto) {
+    return proto.split(",")[0].trim().toLowerCase() === "https";
+  }
+  try {
+    return new URL(request.url).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function setSessionCookie(
+  response: NextResponse,
+  token: string,
+  request: Request
+) {
+  response.cookies.set({
+    name: ADMIN_COOKIE_NAME,
+    value: token,
+    httpOnly: true,
+    sameSite: "lax",
+    secure: isHttpsRequest(request),
+    path: "/",
+    maxAge: ADMIN_COOKIE_MAX_AGE,
+  });
+}
 
 export async function POST(request: Request) {
   const ip =
     request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "local";
-  const rate = checkRateLimit(`admin-login:${ip}`, 8, 15 * 60 * 1000);
+  const rate = checkRateLimit(`admin-login:${ip}`, 10, 15 * 60 * 1000);
   if (!rate.allowed) {
     return NextResponse.json(
       {
@@ -22,6 +53,77 @@ export async function POST(request: Request) {
     );
   }
 
+  let body: { code?: string; email?: string; password?: string };
+  try {
+    body = (await request.json()) as {
+      code?: string;
+      email?: string;
+      password?: string;
+    };
+  } catch {
+    return NextResponse.json(
+      { ok: false, message: "Requête invalide." },
+      { status: 400 }
+    );
+  }
+
+  // Connexion par Email + Mot de passe (Chargé de publications ou Super Admin)
+  if (body.email && body.password) {
+    const email = body.email.trim().toLowerCase();
+    const password = body.password;
+
+    const superEnv = getConfiguredSuperAdminCredentials();
+    if (superEnv && superEnv.email === email) {
+      const a = Buffer.from(password);
+      const b = Buffer.from(superEnv.password);
+      if (a.length === b.length && crypto.timingSafeEqual(a, b)) {
+        const token = createAdminSessionToken({
+          id: "super-admin",
+          email,
+          name: "Super Administrateur AFY",
+          role: "super_admin",
+        });
+        const response = NextResponse.json({ ok: true, role: "super_admin" });
+        setSessionCookie(response, token, request);
+        return response;
+      }
+      return NextResponse.json(
+        { ok: false, message: "Identifiants invalides." },
+        { status: 401 }
+      );
+    }
+
+    const publisher = findPublisherByEmail(email);
+    if (!publisher || !verifyPassword(password, publisher.passwordHash)) {
+      return NextResponse.json(
+        { ok: false, message: "Adresse email ou mot de passe incorrect." },
+        { status: 401 }
+      );
+    }
+
+    if (!publisher.active) {
+      return NextResponse.json(
+        {
+          ok: false,
+          message:
+            "Ce compte rédacteur a été suspendu par le Super Administrateur.",
+        },
+        { status: 403 }
+      );
+    }
+
+    const token = createAdminSessionToken({
+      id: publisher.id,
+      email: publisher.email,
+      name: publisher.name,
+      role: "publisher",
+    });
+    const response = NextResponse.json({ ok: true, role: "publisher" });
+    setSessionCookie(response, token, request);
+    return response;
+  }
+
+  // Connexion Super Admin par Code d'accès
   const configuredCode = getConfiguredAdminCode();
   if (!configuredCode) {
     return NextResponse.json(
@@ -34,16 +136,6 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { code?: string };
-  try {
-    body = (await request.json()) as { code?: string };
-  } catch {
-    return NextResponse.json(
-      { ok: false, message: "Requête invalide." },
-      { status: 400 }
-    );
-  }
-
   const submitted = (body.code || "").trim();
   const a = Buffer.from(submitted);
   const b = Buffer.from(configuredCode);
@@ -51,23 +143,18 @@ export async function POST(request: Request) {
 
   if (!match) {
     return NextResponse.json(
-      { ok: false, message: "Code d'accès administrateur invalide." },
+      { ok: false, message: "Code d'accès Super Administrateur invalide." },
       { status: 401 }
     );
   }
 
-  const token = createAdminSessionToken();
-  const response = NextResponse.json({ ok: true });
-  response.cookies.set({
-    name: ADMIN_COOKIE_NAME,
-    value: token,
-    httpOnly: true,
-    sameSite: "lax",
-    secure: process.env.NODE_ENV === "production",
-    path: "/",
-    maxAge: ADMIN_COOKIE_MAX_AGE,
+  const token = createAdminSessionToken({
+    id: "super-admin",
+    email: "actionforyouthrights@gmail.com",
+    name: "Super Administrateur AFY",
+    role: "super_admin",
   });
-
+  const response = NextResponse.json({ ok: true, role: "super_admin" });
+  setSessionCookie(response, token, request);
   return response;
 }
-

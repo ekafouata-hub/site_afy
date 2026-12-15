@@ -5,6 +5,8 @@ import { cmsRepository } from "@/lib/cms/repository";
 import { featureFlags } from "@/data/site-config";
 import { buildBreadcrumbJsonLd } from "@/lib/seo/structured-data";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Actualités et publications",
   description:
@@ -47,7 +49,7 @@ export default function NewsPage() {
         <div className="container-institutional">
           <NewsExplorer
             articles={articles}
-            moduleEnabled={featureFlags.newsModuleEnabled}
+            moduleEnabled={articles.length > 0 || featureFlags.newsModuleEnabled}
           />
         </div>
       </section>

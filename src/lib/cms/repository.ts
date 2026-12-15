@@ -9,7 +9,10 @@ import { projectsCatalog } from "@/data/projects";
 import { donorsList, partnersList } from "@/data/partners";
 import { galleryItems, newsArticles } from "@/data/media";
 import { pendingAdminItems } from "@/data/admin-pending";
-import { featureFlags } from "@/data/site-config";
+import {
+  findDynamicNewsBySlug,
+  listDynamicNews,
+} from "@/lib/cms/news-store";
 import type {
   GalleryItem,
   InterventionDomain,
@@ -78,13 +81,14 @@ export const cmsRepository = {
   getPartners: (): PartnerEntity[] => partnersList,
 
   getNewsArticles: (options?: { includeDrafts?: boolean }): NewsArticle[] => {
-    if (!featureFlags.newsModuleEnabled && !options?.includeDrafts) {
-      return [];
-    }
-    if (options?.includeDrafts) return newsArticles;
-    return newsArticles.filter((a) => a.status === "published");
+    const dynamicArticles = listDynamicNews(options);
+    const staticFiltered = options?.includeDrafts
+      ? newsArticles
+      : newsArticles.filter((a) => a.status === "published");
+    return [...dynamicArticles, ...staticFiltered];
   },
   getNewsBySlug: (slug: string): NewsArticle | undefined =>
+    findDynamicNewsBySlug(slug) ||
     newsArticles.find((a) => a.slug === slug && a.status === "published"),
 
   getGalleryItems: (): GalleryItem[] => galleryItems,

@@ -79,7 +79,10 @@ Ouvrir `http://localhost:3000`.
 Aucune connexion à un CMS externe (Sanity / Strapi) n'est active par défaut : les contenus reposent sur une couche de données locale typée (`src/lib/cms/repository.ts` et `src/data/`).
 
 - Les schémas Sanity prêts à l'emploi sont fournis dans [`cms/sanity/schema.ts`](cms/sanity/schema.ts).
-- L'espace réservé `/admin` est protégé par `ADMIN_ACCESS_CODE` et `ADMIN_SESSION_SECRET` (à définir impérativement en production). Il permet de consulter les brouillons (comme `Lead Fefi, Leader`), l'état des modules activables et la liste complète des éléments en attente.
+- L'espace réservé `/admin` dispose de deux niveaux d'accès :
+  - **Super Administrateur** (connexion via `ADMIN_ACCESS_CODE` ou `SUPER_ADMIN_EMAIL` / `SUPER_ADMIN_PASSWORD`) : pilote l'ensemble du CMS, ajoute/suspend/supprime des comptes **Chargé de publications** (email + mot de passe haché avec `scrypt`), publie des actualités et consulte les brouillons et soumissions.
+  - **Chargé de publications** (connexion par email + mot de passe fourni par le Super Administrateur) : accède uniquement à l'éditeur de publications (ajout de photo, titre, catégorie, contenu) ; chaque publication mise en ligne apparaît automatiquement sur la page d'accueil (`/`) et dans `/actualites`.
+- Note d'hébergement : les comptes rédacteurs, publications et photos téléversées sont stockés localement dans `.afy-data/` (adapté à un serveur Node/VPS avec disque persistant ; pour un hébergement serverless sans disque persistant, raccorder un CMS externe Sanity/Strapi ou un stockage objet/base de données).
 - Les modules configurables via `.env` :
   - `NEXT_PUBLIC_FEATURE_NEWS=false` (module Actualités/Blog)
   - `NEXT_PUBLIC_FEATURE_VOLUNTEER=true` (module Bénévolat)

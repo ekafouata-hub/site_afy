@@ -26,6 +26,12 @@ test("Toutes les pages requises existent dans src/app", () => {
     "src/app/politique-de-confidentialite/page.tsx",
     "src/app/admin/page.tsx",
     "src/app/not-found.tsx",
+    "src/app/api/admin/login/route.ts",
+    "src/app/api/admin/logout/route.ts",
+    "src/app/api/admin/publishers/route.ts",
+    "src/app/api/admin/publications/route.ts",
+    "src/app/api/admin/upload/route.ts",
+    "src/app/api/media/[filename]/route.ts",
     "src/app/sitemap.ts",
     "src/app/robots.ts",
   ];

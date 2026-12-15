@@ -2,18 +2,21 @@ import fs from "node:fs/promises";
 import path from "node:path";
 import type { Metadata } from "next";
 import { Database, FileEdit, AlertCircle, Inbox } from "lucide-react";
-import { isAdminAuthenticated } from "@/lib/auth/admin-session";
+import { getAdminSession } from "@/lib/auth/admin-session";
 import { cmsRepository, getCmsProviderStatus } from "@/lib/cms/repository";
+import { listPublishers } from "@/lib/cms/users-store";
 import { featureFlags } from "@/data/site-config";
 import {
   AdminLoginForm,
   AdminLogoutButton,
 } from "@/components/admin/AdminClient";
+import { PublisherWorkspace } from "@/components/admin/PublisherWorkspace";
+import { SuperAdminPublishersManager } from "@/components/admin/SuperAdminPublishersManager";
 
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Espace d'administration CMS",
+  title: "Espace d'administration et publications CMS",
   robots: { index: false, follow: false },
 };
 
@@ -38,9 +41,9 @@ async function readSubmissionCounts(): Promise<Record<string, number>> {
 }
 
 export default async function AdminPage() {
-  const authenticated = await isAdminAuthenticated();
+  const session = await getAdminSession();
 
-  if (!authenticated) {
+  if (!session) {
     return (
       <section className="container-institutional py-20">
         <AdminLoginForm />
@@ -48,9 +51,38 @@ export default async function AdminPage() {
     );
   }
 
+  const allPublications = cmsRepository.getNewsArticles({
+    includeDrafts: true,
+  });
+
+  // Vue restreinte « Chargé de publications » : uniquement la gestion des actualités
+  if (session.role === "publisher") {
+    return (
+      <section className="bg-[var(--color-surface-warm)] py-12 md:py-16">
+        <div className="container-institutional space-y-8">
+          <div className="flex flex-col justify-between gap-4 border-b border-[var(--color-border-neutral)] pb-6 sm:flex-row sm:items-center">
+            <div>
+              <p className="eyebrow-label text-[var(--color-brand-orange-accessible)]">
+                Chargé de publications — {session.email}
+              </p>
+              <h1 className="text-h2 mt-2 font-bold text-[var(--color-ink-charcoal)]">
+                Espace de publication des actualités — {session.name}
+              </h1>
+            </div>
+            <AdminLogoutButton />
+          </div>
+
+          <PublisherWorkspace initialPublications={allPublications} />
+        </div>
+      </section>
+    );
+  }
+
+  // Vue complète « Super Administrateur »
   const cmsStatus = getCmsProviderStatus();
   const allProjects = cmsRepository.getProjects({ includeDrafts: true });
   const pendingItems = cmsRepository.getPendingAdminItems();
+  const publishers = listPublishers();
   const submissionCounts = await readSubmissionCounts();
 
   return (
@@ -59,7 +91,7 @@ export default async function AdminPage() {
         <div className="flex flex-col justify-between gap-4 border-b border-[var(--color-border-neutral)] pb-6 sm:flex-row sm:items-center">
           <div>
             <p className="eyebrow-label text-[var(--color-brand-orange-accessible)]">
-              Environnement réservé
+              Super Administrateur — {session.email}
             </p>
             <h1 className="text-h2 mt-2 font-bold text-[var(--color-ink-charcoal)]">
               Tableau de pilotage CMS — Action For Youth Rights
@@ -67,6 +99,12 @@ export default async function AdminPage() {
           </div>
           <AdminLogoutButton />
         </div>
+
+        {/* Gestion des comptes Chargés de publications */}
+        <SuperAdminPublishersManager initialPublishers={publishers} />
+
+        {/* Éditeur et liste des publications */}
+        <PublisherWorkspace initialPublications={allPublications} />
 
         {/* État technique CMS & Modules */}
         <div className="grid gap-6 md:grid-cols-3">
@@ -95,10 +133,8 @@ export default async function AdminPage() {
             </div>
             <ul className="mt-3 space-y-1.5 text-xs text-[var(--color-ink-secondary)]">
               <li>
-                Actualités / Blog :{" "}
-                <strong>
-                  {featureFlags.newsModuleEnabled ? "Activé" : "Désactivé (prêt)"}
-                </strong>
+                Actualités / Publications :{" "}
+                <strong>Actif (publications dynamiques activées)</strong>
               </li>
               <li>
                 Formulaire bénévolat :{" "}
@@ -200,4 +236,3 @@ export default async function AdminPage() {
     </section>
   );
 }
-

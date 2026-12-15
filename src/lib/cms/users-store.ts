@@ -1,0 +1,111 @@
+import crypto from "node:crypto";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import path from "node:path";
+import { hashPassword } from "@/lib/auth/admin-session";
+
+export interface StoredPublisher {
+  id: string;
+  name: string;
+  email: string;
+  passwordHash: string;
+  active: boolean;
+  createdAt: string;
+}
+
+export type PublicPublisher = Omit<StoredPublisher, "passwordHash">;
+
+const DATA_DIR = path.join(process.cwd(), ".afy-data");
+const USERS_FILE = path.join(DATA_DIR, "publishers.json");
+
+function readPublishersSync(): StoredPublisher[] {
+  try {
+    const raw = fs.readFileSync(USERS_FILE, "utf8");
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? (parsed as StoredPublisher[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function writePublishers(list: StoredPublisher[]): Promise<void> {
+  await fsp.mkdir(DATA_DIR, { recursive: true });
+  await fsp.writeFile(USERS_FILE, JSON.stringify(list, null, 2), "utf8");
+}
+
+export function toPublicPublisher(user: StoredPublisher): PublicPublisher {
+  const { passwordHash: _ignored, ...rest } = user;
+  void _ignored;
+  return rest;
+}
+
+export function listPublishers(): PublicPublisher[] {
+  return readPublishersSync()
+    .map(toPublicPublisher)
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+
+export function findPublisherByEmail(email: string): StoredPublisher | undefined {
+  const normalized = email.trim().toLowerCase();
+  return readPublishersSync().find(
+    (u) => u.email.trim().toLowerCase() === normalized
+  );
+}
+
+export async function createPublisher(input: {
+  name: string;
+  email: string;
+  password: string;
+}): Promise<PublicPublisher> {
+  const list = readPublishersSync();
+  const normalizedEmail = input.email.trim().toLowerCase();
+
+  if (list.some((u) => u.email.toLowerCase() === normalizedEmail)) {
+    throw new Error("Un compte existe déjà avec cette adresse email.");
+  }
+
+  const created: StoredPublisher = {
+    id: `pub-${crypto.randomBytes(4).toString("hex")}`,
+    name: input.name.trim(),
+    email: normalizedEmail,
+    passwordHash: hashPassword(input.password),
+    active: true,
+    createdAt: new Date().toISOString(),
+  };
+
+  list.push(created);
+  await writePublishers(list);
+  return toPublicPublisher(created);
+}
+
+export async function togglePublisherActive(
+  id: string,
+  active: boolean
+): Promise<PublicPublisher | null> {
+  const list = readPublishersSync();
+  const idx = list.findIndex((u) => u.id === id);
+  if (idx === -1) return null;
+  list[idx].active = active;
+  await writePublishers(list);
+  return toPublicPublisher(list[idx]);
+}
+
+export async function resetPublisherPassword(
+  id: string,
+  newPassword: string
+): Promise<PublicPublisher | null> {
+  const list = readPublishersSync();
+  const idx = list.findIndex((u) => u.id === id);
+  if (idx === -1) return null;
+  list[idx].passwordHash = hashPassword(newPassword);
+  await writePublishers(list);
+  return toPublicPublisher(list[idx]);
+}
+
+export async function deletePublisher(id: string): Promise<boolean> {
+  const list = readPublishersSync();
+  const filtered = list.filter((u) => u.id !== id);
+  if (filtered.length === list.length) return false;
+  await writePublishers(filtered);
+  return true;
+}

@@ -9,6 +9,8 @@ import {
   buildBreadcrumbJsonLd,
 } from "@/lib/seo/structured-data";
 
+export const dynamic = "force-dynamic";
+
 export async function generateMetadata({
   params,
 }: {
@@ -88,6 +90,21 @@ export default async function NewsDetailPage({
           </header>
 
           <div className="reading-measure mt-8 space-y-5 text-base leading-relaxed text-[var(--color-ink-secondary)]">
+            {article.coverImagePath && (
+              <figure className="overflow-hidden rounded-[var(--radius-card)] border border-[var(--color-border-neutral)] bg-[var(--color-surface-card)]">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={article.coverImagePath}
+                  alt={article.coverImageAlt || article.title}
+                  className="max-h-[480px] w-full object-cover"
+                />
+                {article.coverImageAlt && article.coverImageAlt !== article.title && (
+                  <figcaption className="border-t border-[var(--color-border-neutral)] px-4 py-2.5 text-xs text-[var(--color-ink-muted)]">
+                    {article.coverImageAlt}
+                  </figcaption>
+                )}
+              </figure>
+            )}
             {article.paragraphs.map((p, idx) => (
               <p key={idx}>{p}</p>
             ))}
